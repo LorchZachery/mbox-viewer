@@ -600,7 +600,11 @@ def _default_name(ctype):
 
 
 def attachment_bytes(mail, i):
-    return mail._att_parts[i]
+    data = mail._att_parts[i]
+    if isinstance(data, str):  # spooled to a temp file to keep big archives out of memory
+        with open(data, "rb") as f:
+            return f.read()
+    return data
 
 
 # ----------------------------------------------------------------------------- filters
@@ -785,7 +789,7 @@ def slug(s, maxlen=50):
 def unique_path(path, taken):
     base, ext = os.path.splitext(path)
     cand, i = path, 2
-    while cand.lower() in taken or os.path.exists(cand):
+    while cand.lower() in taken:  # only this run's files: --overwrite replaces the last run's copies
         cand = f"{base} ({i}){ext}"
         i += 1
     taken.add(cand.lower())
