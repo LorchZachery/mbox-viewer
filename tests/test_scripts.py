@@ -376,6 +376,9 @@ class Pdf(unittest.TestCase):
         self.assertTrue(data.rstrip().endswith(b"%%EOF"))
         self.assertIn(b"/EmbeddedFiles", data)
         self.assertIn(b"(cabin receipt.pdf)", data)
+        import zlib  # the embedded file's bytes survive the trip through the on-disk spool
+        self.assertIn(zlib.compress(make_fixtures.PDF_BYTES), b"".join(
+            open(os.path.join(out, "pdf", p), "rb").read() for p in pdfs))
         # the CJK text can't be drawn with the built-in fonts; the report says so
         self.assertTrue(any("printed as '?'" in w for w in r["warnings"]))
         # xref offsets point at the objects
@@ -413,6 +416,24 @@ class Pdf(unittest.TestCase):
                            env={**os.environ, "MBOX_VIEWER_BROWSER": "/nonexistent/chrome"})
         self.assertEqual(p.returncode, 1)
         self.assertIn("No Chrome, Edge", p.stderr)
+
+
+class ReviewRegressions(unittest.TestCase):
+    def test_output_inside_input_folder_is_refused(self):
+        src = outdir("rev-in")
+        os.makedirs(src)
+        shutil.copy(GMAIL, src)
+        p = run("export.py", src, "-o", os.path.join(src, "out"), ok=False)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("inside an input folder", p.stderr)
+
+    def test_overwrite_replaces_attachments_instead_of_copying(self):
+        out = outdir("rev-overwrite")
+        files = lambda: sorted(os.path.join(r, n) for r, _, fs in os.walk(out) for n in fs)
+        run("export.py", GMAIL, "-o", out, "--only", "attachments")
+        first = files()
+        run("export.py", GMAIL, "-o", out, "--only", "attachments", "--overwrite")
+        self.assertEqual(files(), first)
 
 
 class Search(unittest.TestCase):

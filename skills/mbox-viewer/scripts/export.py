@@ -281,17 +281,21 @@ def main(argv=None):
     args = parse_args(argv)
     mk.stdout_utf8()
     try:
-        return run(args)
+        with tempfile.TemporaryDirectory(prefix="mbox-viewer-att-") as spool:
+            return run(args, spool)
     except mk.InputError as e:
         mk.fail(str(e), args.json)
 
 
-def run(args):
+def run(args, spool):
     tz = get_tz(args.tz)
     out = os.path.abspath(os.path.expanduser(args.output))
     in_abs = {os.path.abspath(os.path.expanduser(p)) for p in args.inputs}
     if out in in_abs:
         raise mk.InputError("The output folder can't be the same as an input.")
+    if any(os.path.isdir(p) and (out + os.sep).startswith(p.rstrip(os.sep) + os.sep) for p in in_abs):
+        raise mk.InputError("The output folder can't be inside an input folder (the next run would read the exported "
+                            "attachments as emails). Pick a folder outside it.")
     if os.path.exists(out) and not os.path.isdir(out):
         raise mk.InputError(f"{out} exists and is a file; -o needs a folder.")
     if os.path.isdir(out) and os.listdir(out) and not args.overwrite:
@@ -333,6 +337,13 @@ def run(args):
                                  a["name"], rel.replace(os.sep, "/"), a["size"], a["type"]])
         if not need_bytes_later:
             m._att_parts = []
+        else:  # keep only what the PDFs embed, on disk, so a multi-GB archive doesn't fill memory
+            for i, a in enumerate(m.attachments):
+                data, m._att_parts[i] = m._att_parts[i], ""
+                if not a["inline"]:
+                    m._att_parts[i] = os.path.join(spool, f"{m.num}-{i}")
+                    with open(m._att_parts[i], "wb") as f:
+                        f.write(data)
         if len(m.text) > 2_000_000:
             m.text = m.text[:2_000_000] + "\n\n[... message text cut at 2,000,000 characters ...]"
             stats["huge_bodies"] = stats.get("huge_bodies", 0) + 1
