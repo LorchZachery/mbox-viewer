@@ -1,6 +1,6 @@
 {
   "name": "mbox-viewer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MBOX viewer and converter: open Gmail Takeout, Thunderbird and Apple Mail .mbox files as a searchable offline email viewer, convert MBOX to PDF and MBOX to CSV, print conversations, extract attachments, search and count emails. Tested Python scripts, no upload.",
   "author": {
     "name": "Lorch Labs LLC",
