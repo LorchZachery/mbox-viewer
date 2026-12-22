@@ -11,7 +11,7 @@
     {
       "name": "mbox-viewer",
       "source": "./",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "description": "Open, search and convert .mbox email archives with tested scripts: searchable offline viewer, MBOX to PDF, MBOX to CSV, printable conversations, every attachment saved."
     }
   ]

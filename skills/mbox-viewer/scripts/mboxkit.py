@@ -20,7 +20,7 @@ from email.policy import compat32
 from email.utils import getaddresses, parsedate_to_datetime
 from html.parser import HTMLParser
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 INLINE_IMAGE_MAX = 100 * 1024  # inline images bigger than this are treated as real photos
 
 # A "From " separator line: "From <sender> <weekday> <month> <day> <hh:mm[:ss]> [zone] <year>".
